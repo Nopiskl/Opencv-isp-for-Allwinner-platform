@@ -1,0 +1,269 @@
+diff --git a/bsp/drivers/clk/sunxi-ng/ccu-sun60iw2.c b/bsp/drivers/clk/sunxi-ng/ccu-sun60iw2.c
+--- a/bsp/drivers/clk/sunxi-ng/ccu-sun60iw2.c
++++ b/bsp/drivers/clk/sunxi-ng/ccu-sun60iw2.c
+@@ -687,7 +687,7 @@
+ 
+ #define MBUS_GATE_KEY_VALUE	0x40302
+ static SUNXI_CCU_GATE_WITH_KEY(ve_dec_mbus_clk, "ve-dec-mclk",
+-		"dcxo", 0x05E4,
++			"ve-dec-mbus-gate", 0x05E4,
+ 		MBUS_GATE_KEY_VALUE,
+ 		BIT(18), CLK_IS_CRITICAL);
+ 
+@@ -981,7 +981,7 @@
+ 		CLK_SET_RATE_PARENT | CLK_SET_RATE_NO_REPARENT);
+ 
+ static SUNXI_CCU_GATE(ve_dec_bus_clk, "ve-dec-gate",
+-		"dcxo",
++			"ve-ahb-gate",
+ 		0x0A8C, BIT(2), 0);
+ 
+ static SUNXI_CCU_GATE(ve_enc_bus_clk, "ve-enc0-bus",
+diff --git a/kernel/linux-6.6/drivers/soc/sunxi/sunxi_sram.c b/kernel/linux-6.6/drivers/soc/sunxi/sunxi_sram.c
+--- a/kernel/linux-6.6/drivers/soc/sunxi/sunxi_sram.c
++++ b/kernel/linux-6.6/drivers/soc/sunxi/sunxi_sram.c
+@@ -82,6 +82,12 @@
+ 				  SUNXI_SRAM_MAP(0, 1, "de2")),
+ };
+ 
++static struct sunxi_sram_desc sun50i_h616_ve_sram = {
++	.data	= SUNXI_SRAM_DATA("VE", 0x0, 0, 1,
++				  SUNXI_SRAM_MAP(1, 0, "cpu"),
++				  SUNXI_SRAM_MAP(0, 1, "ve")),
++};
++
+ static const struct of_device_id sunxi_sram_dt_ids[] = {
+ 	{
+ 		.compatible	= "allwinner,sun4i-a10-sram-a3-a4",
+@@ -98,6 +104,10 @@
+ 	{
+ 		.compatible	= "allwinner,sun50i-a64-sram-c",
+ 		.data		= &sun50i_a64_sram_c.data,
++	},
++	{
++		.compatible	= "allwinner,sun50i-h616-ve-sram",
++		.data		= &sun50i_h616_ve_sram.data,
+ 	},
+ 	{}
+ };
+@@ -166,6 +176,7 @@
+ }
+ 
+ static const struct sunxi_sram_data *sunxi_sram_of_parse(struct device_node *node,
++							 unsigned int index,
+ 							 unsigned int *reg_value)
+ {
+ 	const struct of_device_id *match;
+@@ -175,7 +186,7 @@
+ 	u8 val;
+ 	int ret;
+ 
+-	ret = of_parse_phandle_with_fixed_args(node, "allwinner,sram", 1, 0,
++	ret = of_parse_phandle_with_fixed_args(node, "allwinner,sram", 1, index,
+ 					       &args);
+ 	if (ret)
+ 		return ERR_PTR(ret);
+@@ -221,23 +232,14 @@
+ 	return ERR_PTR(ret);
+ }
+ 
+-int sunxi_sram_claim(struct device *dev)
++static int sunxi_sram_claim_one(struct device *dev, unsigned int index)
+ {
+ 	const struct sunxi_sram_data *sram_data;
+ 	struct sunxi_sram_desc *sram_desc;
+ 	unsigned int device;
+ 	u32 val, mask;
+ 
+-	if (IS_ERR(base))
+-		return PTR_ERR(base);
+-
+-	if (!base)
+-		return -EPROBE_DEFER;
+-
+-	if (!dev || !dev->of_node)
+-		return -EINVAL;
+-
+-	sram_data = sunxi_sram_of_parse(dev->of_node, &device);
++	sram_data = sunxi_sram_of_parse(dev->of_node, index, &device);
+ 	if (IS_ERR(sram_data))
+ 		return PTR_ERR(sram_data);
+ 
+@@ -262,17 +264,13 @@
+ 
+ 	return 0;
+ }
+-EXPORT_SYMBOL(sunxi_sram_claim);
+-
+-void sunxi_sram_release(struct device *dev)
++
++static void sunxi_sram_release_one(struct device *dev, unsigned int index)
+ {
+ 	const struct sunxi_sram_data *sram_data;
+ 	struct sunxi_sram_desc *sram_desc;
+ 
+-	if (!dev || !dev->of_node)
+-		return;
+-
+-	sram_data = sunxi_sram_of_parse(dev->of_node, NULL);
++	sram_data = sunxi_sram_of_parse(dev->of_node, index, NULL);
+ 	if (IS_ERR(sram_data))
+ 		return;
+ 
+@@ -281,6 +279,56 @@
+ 	spin_lock(&sram_lock);
+ 	sram_desc->claimed = false;
+ 	spin_unlock(&sram_lock);
++}
++
++static int sunxi_sram_count(struct device *dev)
++{
++	int cells;
++
++	if (!dev || !dev->of_node)
++		return -EINVAL;
++
++	/* Each SRAM section is a phandle followed by one function selector. */
++	cells = of_property_count_u32_elems(dev->of_node, "allwinner,sram");
++	if (cells < 0)
++		return cells;
++	if (!cells || cells % 2)
++		return -EINVAL;
++
++	return cells / 2;
++}
++
++int sunxi_sram_claim(struct device *dev)
++{
++	int count, i, ret;
++
++	if (IS_ERR(base))
++		return PTR_ERR(base);
++	if (!base)
++		return -EPROBE_DEFER;
++
++	count = sunxi_sram_count(dev);
++	if (count < 0)
++		return count;
++
++	for (i = 0; i < count; i++) {
++		ret = sunxi_sram_claim_one(dev, i);
++		if (ret) {
++			while (i > 0)
++				sunxi_sram_release_one(dev, --i);
++			return ret;
++		}
++	}
++	return 0;
++}
++EXPORT_SYMBOL(sunxi_sram_claim);
++
++void sunxi_sram_release(struct device *dev)
++{
++	int i, count = sunxi_sram_count(dev);
++
++	for (i = 0; i < count; i++)
++		sunxi_sram_release_one(dev, i);
+ }
+ EXPORT_SYMBOL(sunxi_sram_release);
+ 
+@@ -410,6 +458,10 @@
+ 		.compatible = "allwinner,sun50i-h616-system-control",
+ 		.data = &sun50i_h616_sramc_variant,
+ 	},
++	{
++		.compatible = "allwinner,sun60i-a733-system-control",
++		.data = &sun4i_a10_sramc_variant,
++	},
+ 	{ },
+ };
+ MODULE_DEVICE_TABLE(of, sunxi_sram_dt_match);
+diff --git a/build/mkkernel.sh b/build/mkkernel.sh
+--- a/build/mkkernel.sh
++++ b/build/mkkernel.sh
+@@ -206,7 +206,7 @@
+ 
+ function build_dts_for_independent_bsp()
+ {
+-    local dtsfile=${LICHEE_BOARD_CONFIG_DIR}/board.dts
++    local dtsfile=${LICHEE_BOARD_CONFIG_DIR}/${LICHEE_BOARD_DTS:-board.dts}
+     local outpath=${STAGING_DIR}
+     local DTC=${LICHEE_OUT_DIR}/${LICHEE_IC}/kernel/build/scripts/dtc/dtc
+     local die_dtsi_path=${LICHEE_BSP_DIR}/configs/${LICHEE_KERN_VER}
+diff --git a/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/bsp_defconfig b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/bsp_defconfig
+--- a/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/bsp_defconfig
++++ b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/bsp_defconfig
+@@ -241,6 +241,10 @@
+ CONFIG_THERMAL_EMULATION=y
+ CONFIG_REGULATOR_FIXED_VOLTAGE=y
+ CONFIG_MEDIA_SUPPORT=y
++CONFIG_STAGING=y
++CONFIG_STAGING_MEDIA=y
++CONFIG_VIDEO_SUNXI=y
++CONFIG_VIDEO_SUNXI_CEDRUS=y
+ CONFIG_DRM=y
+ CONFIG_SOUND=y
+ CONFIG_SND=y
+diff --git a/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/board-cedrus.dts b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/board-cedrus.dts
+new file mode 100644
+--- /dev/null
++++ b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/board-cedrus.dts
+@@ -0,0 +1,3 @@
++// SPDX-License-Identifier: (GPL-2.0+ or MIT)
++#include "board.dts"
++#include "cedrus.dtsi"
+diff --git a/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/cedrus.dtsi b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/cedrus.dtsi
+new file mode 100644
+--- /dev/null
++++ b/device/config/chips/a733/configs/x733mhn_aic8800/linux-6.6/cedrus.dtsi
+@@ -0,0 +1,50 @@
++// SPDX-License-Identifier: (GPL-2.0+ or MIT)
++#include <dt-bindings/clock/sun60iw2-ccu.h>
++
++/* MiniMyth2 A733 VE resources, using the BSP clock and power providers. */
++&ve {
++	compatible = "allwinner,sun60i-a733-video-engine";
++	reg = <0 0x01c0e000 0 0x2000>;
++	clocks = <&ccu CLK_BUS_VE_DEC>, <&ccu CLK_VE_DEC>,
++		 <&ccu CLK_VE_DEC_MBUS>;
++	clock-names = "ahb", "mod", "ram";
++	assigned-clocks = <&ccu CLK_PLL_VE0>, <&ccu CLK_VE_DEC>;
++	assigned-clock-parents = <0>, <&ccu CLK_PLL_VE0>;
++	assigned-clock-rates = <600000000>, <600000000>;
++	allwinner,sram = <&cedrus_ve_sram 1>, <&cedrus_sram_c 1>;
++};
++
++&sram_ctrl {
++	/* The SID driver also looks up this node by its BSP compatible. */
++	compatible = "allwinner,sun60i-a733-system-control", "allwinner,sram_ctrl";
++	#address-cells = <2>;
++	#size-cells = <2>;
++	ranges;
++
++	sram@28000 {
++		compatible = "mmio-sram";
++		reg = <0 0x28000 0 0x18000>;
++		#address-cells = <1>;
++		#size-cells = <1>;
++		ranges = <0 0 0x28000 0x18000>;
++
++		cedrus_sram_c: sram-section@0 {
++			compatible = "allwinner,sun50i-h616-sram-c",
++				     "allwinner,sun50i-a64-sram-c";
++			reg = <0 0x18000>;
++		};
++	};
++
++	sram@1a00000 {
++		compatible = "mmio-sram";
++		reg = <0 0x01a00000 0 0x200000>;
++		#address-cells = <1>;
++		#size-cells = <1>;
++		ranges = <0 0 0x01a00000 0x200000>;
++
++		cedrus_ve_sram: sram-section@0 {
++			compatible = "allwinner,sun50i-h616-ve-sram";
++			reg = <0 0x200000>;
++		};
++	};
++};

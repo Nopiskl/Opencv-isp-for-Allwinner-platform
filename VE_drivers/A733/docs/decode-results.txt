@@ -1,0 +1,108 @@
+Linux localhost.localdomain 6.6.98-cedrus-test #4 SMP PREEMPT Sat Dec 12 16:27:12 CST 2026 aarch64 GNU/Linux
+VE driver: /sys/bus/platform/drivers/cedrus
+Power policy: auto
+/sys/class/video4linux/video0/name:cedrus
+Decoder node compatible: allwinner,sun60i-a733-video-engine 
+458:       2052          0          0          0          0          0          0          0  wakeupgen  49 Level     1c0e000.ve
+Round 1: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 2: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 3: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 4: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 5: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 6: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 7: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 8: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 9: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+Round 10: H264 Baseline, H264 High, HEVC Main and VP8 match software; MPEG-2 matches first hardware run
+[AVHWFramesContext @ 0x7f74076190] Using V4L2 media driver cedrus (6.6.98) for S264
+[AVHWFramesContext @ 0x7f74076190] Using CAPTURE buffer format NV12 (160x96)
+[in#0/h264 @ 0x20478830]   Input stream #0:0 (video): 12 packets read (14914 bytes); 12 frames decoded; 0 decode errors; 
+2ed4f7b371ad0c391fbf1e7c2e52387217b7bcdde11afeb2aa36dde1c2917a65  samples/sample.h264.final.nv12
+[AVHWFramesContext @ 0x7f9407fc90] Using V4L2 media driver cedrus (6.6.98) for S264
+[AVHWFramesContext @ 0x7f9407fc90] Using CAPTURE buffer format NV12 (1920x1088)
+[in#0/h264 @ 0x1cc37830]   Input stream #0:0 (video): 24 packets read (623259 bytes); 24 frames decoded; 0 decode errors; 
+ca6a7141eee85de92b16f5b617f66a63ce8668b541dd284ebb057e7842698975  samples/h264-1080p.h264.final.nv12
+[AVHWFramesContext @ 0x7f900286b0] Using V4L2 media driver cedrus (6.6.98) for S265
+[AVHWFramesContext @ 0x7f900286b0] Using CAPTURE buffer format NV12 (640x368)
+[in#0/hevc @ 0xa19e830]   Input stream #0:0 (video): 24 packets read (68562 bytes); 24 frames decoded; 0 decode errors; 
+b1dab92714654284cecc0a0f817d4a176d68aebd23ad3660fdff5d9b1ddece0b  samples/hevc-main.hevc.final.nv12
+[AVHWFramesContext @ 0x7f98000f40] Using V4L2 media driver cedrus (6.6.98) for VP8F
+[AVHWFramesContext @ 0x7f98000f40] Using CAPTURE buffer format NV12 (320x240)
+[in#0/ivf @ 0x29447830]   Input stream #0:0 (video): 24 packets read (61846 bytes); 24 frames decoded; 0 decode errors; 
+6224b9315f29f543b3d1a15605d1eccf423b61bc0f2c6bb8ac12e6baf59f434d  samples/vp8.ivf.final.nv12
+[AVHWFramesContext @ 0x7f90000f40] Using V4L2 media driver cedrus (6.6.98) for MG2S
+[AVHWFramesContext @ 0x7f90000f40] Using CAPTURE buffer format NV12 (320x240)
+[in#0/mpegvideo @ 0x16d46830]   Input stream #0:0 (video): 24 packets read (133127 bytes); 24 frames decoded; 0 decode errors; 
+79889f1807d68bf352992cf9b265680c2e8006616610cc256b5225596753acaa  samples/mpeg2.m2v.final.nv12
+MPEG-2 software comparison: samples=2764800, different=19334, max_abs=2, PSNR=69.65 dB
+long.nv12: OK
+331776000 long.nv12
+[AVHWFramesContext @ 0x7f9007f0e0] Using V4L2 media driver cedrus (6.6.98) for S264
+[in#0/h264 @ 0x2fba9830]   Input stream #0:0 (video): 240 packets read (3036619 bytes); 240 frames decoded; 0 decode errors; 
+458:       4092          0          0          0          0          0          0          0  wakeupgen  49 Level     1c0e000.ve
+458:       4104          0          0          0          0          0          0          0  wakeupgen  49 Level     1c0e000.ve
+4415  openat(AT_FDCWD, "/dev/media0", O_RDWR) = 5</dev/media0<char 251:0>>
+4415  openat(AT_FDCWD, "/dev/video0", O_RDWR|O_NONBLOCK) = 6</dev/video0<char 81:0>>
+MEDIA_IOC_REQUEST_ALLOC 4
+VIDIOC_S_EXT_CTRLS 14
+MEDIA_REQUEST_IOC_QUEUE 12
+VIDIOC_EXPBUF 6
+VIDIOC_QBUF 24
+Final runtime state: suspended
+
+Media controller API version 6.6.98
+
+Media device information
+------------------------
+driver          cedrus
+model           cedrus
+serial          
+bus info        platform:cedrus
+hw revision     0x0
+driver version  6.6.98
+Media controller API version 6.6.98
+
+Media device information
+------------------------
+driver          sunxi-vin-media
+model           Allwinner Vin
+serial          
+bus info        platform:5800800.vind
+hw revision     0x0
+driver version  6.6.98
+Bullseye v4l2slh264dec rc=255
+0 gst-request-h264.nv12
+0:00:00.315614941  4846   0x5579888ea0 ERROR     v4l2codecs-decoder gstv4l2decoder.c:697:gst_v4l2_decoder_get_controls:<v4l2decoder1> VIDIOC_G_EXT_CTRLS failed: Invalid argument
+0:00:00.315692843  4846   0x5579888ea0 WARN      v4l2codecs-h264dec gstv4l2codech264dec.c:134:gst_v4l2_codec_h264_dec_open:<v4l2slh264dec0> error: Driver did not report framing and start code method.
+ERROR: from element /GstPipeline:pipeline0/v4l2slh264dec:v4l2slh264dec0: Driver did not report framing and start code method.
+Bullseye v4l2slvp8dec rc=1
+0 gst-request-vp8.nv12
+0:00:00.058116032  4852   0x5589277f00 ERROR     v4l2codecs-decoder gstv4l2decoder.c:677:gst_v4l2_decoder_set_controls:<v4l2decoder1> VIDIOC_S_EXT_CTRLS failed: Invalid argument
+0:00:00.058264588  4852   0x5589277f00 WARN       v4l2codecs-vp8dec gstv4l2codecvp8dec.c:172:gst_v4l2_codec_vp8_dec_negotiate:<v4l2slvp8dec0> error: Driver does not support the selected stream.
+
+Factory boot verification over Wi-Fi
+Linux localhost.localdomain 6.6.98 #2 SMP PREEMPT Mon Jan 26 22:17:47 CST 2026 aarch64 GNU/Linux
+2007ea455ca5f358a1e6b1a0d3ad2a6ad77fbc4d920e95078473f43a10889daf  /dev/mmcblk0p3
+/dev/mmcblk0p3: OK
+crw------- 1 root root 238, 0 Dec 12 08:32 /dev/cedar_dev
+crw------- 1 root root 237, 0 Dec 12 08:32 /dev/cedar_dev_ve2
+VE compatible: allwinner,sunxi-cedar-ve 
+Media controller API version 6.6.98
+
+Media device information
+------------------------
+driver          sunxi-vin-media
+model           Allwinner Vin
+serial          
+bus info        platform:5800800.vind
+hw revision     0x0
+driver version  6.6.98
+488:         12          0          0          0          0          0          0          0  wakeupgen  49 Level     cedar_dev
+488:         24          0          0          0          0          0          0          0  wakeupgen  49 Level     cedar_dev
+276480 restored-omx.nv12
+2ed4f7b371ad0c391fbf1e7c2e52387217b7bcdde11afeb2aa36dde1c2917a65  restored-omx.nv12
+Forced V4L2 Request on stock rc=218, output bytes=0
+[h264 @ 0x32387a80] Failed setup for format drm_prime: hwaccel initialisation returned error.
+    dst: vaapi dxva2_vld vdpau qsv mmal d3d11va_vld cuda videotoolbox_vld mediacodec d3d11 drm_prime opencl vulkan d3d12 amf ohcodec
+8641bb6485d6fd571c57be740a8103a50b068151bc447f052f54654b0d6aefd0  samples/mpeg2.m2v.ref
+4f63c7be67f0a354172bd902d54d3d13def51e6fd53d48465c9196080c0eb5c0  long.nv12
